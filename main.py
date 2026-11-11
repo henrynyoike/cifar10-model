@@ -23,24 +23,26 @@ class CifarModel(nn.Module):
     def __init__(self):
         super().__init__()
         #(input_size-kernel)/stride+1,out=(out_channels,out_size,out_size)
-        self.conv1 = nn.Conv2d(3 , 12 , 5)# (32 - 5)/1 + 1 = (24 , 28 , 28)
-        self.pool = nn.MaxPool2d(2 , 2) # (24 , 14 , 14)
-        self.conv2 = nn.Conv2d(12 , 24 , 5 ) # (12 , 10 , 10) -> Pool (12 , 5 , 5) -> Flatten -> (24 * 5 * 5)
-        self.fc1 = nn.Linear(24*5*5 , 120)
+        self.conv1 = nn.Conv2d(3 , 12 , 5)# (32 - 5)/1 + 1 = (12 , 28 , 28)
+        self.pool = nn.MaxPool2d(2 , 2) # (12 , 14 , 14)
+        self.conv2 = nn.Conv2d(12 , 18 , 3 ) # (18 , 12 , 12) -> Pool (18 , 6 , 6) 
+        self.conv3 = nn.Conv2d(18 , 24 , 3) # (24 , 4 , 4) -> Flatten -> (24 * 4 *4)
+        self.fc1 = nn.Linear(24*4*4 , 120)
         self.fc2 = nn.Linear(120 , 84)
         self.fc3 = nn.Linear(84 , 10)
-        self.relu = nn.ReLU()
+        self.celu = nn.CELU()
 
     def forward(self , X):
-        out = self.relu(self.conv1(X)) 
+        out = self.celu(self.conv1(X)) 
         out = self.pool(out) 
-        out = self.relu(self.conv2(out))
+        out = self.celu(self.conv2(out))
         out = self.pool(out) 
+        out = self.celu(self.conv3(out))
         out = torch.flatten(out , 1)
         out = self.fc1(out) 
-        out = self.relu(out)
+        out = self.celu(out)
         out = self.fc2(out)
-        out = self.relu(out)
+        out = self.celu(out)
         out = self.fc3(out)
         
         return out#torch.softmax(out , 0)
@@ -70,9 +72,10 @@ for epoch in range(epochs):
 
         optimizer.step()
 
-torch.save(model.state_dict() , "cifar10_trained.pth")
+### Save the Model if not yet saved
+torch.save(model.state_dict() , "models/cifar10_trained.pth")
 
-trained_weights = torch.load("cifar10_trained.pth")
+trained_weights = torch.load("models/cifar10_trained.pth")
 # Load the weights in the model
 model.load_state_dict(trained_weights)
 
